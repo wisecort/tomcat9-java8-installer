@@ -1,77 +1,141 @@
-## Welcome to Apache Tomcat!
+# tomcat9-installer
 
-### What Is It?
+> Desenvolvido por **Matheus Miguel Corteletti Salles Ribeiro**
 
-The Apache Tomcat® software is an open source implementation of the Java
-Servlet, JavaServer Pages, Java Expression Language and Java WebSocket
-technologies. The Java Servlet, JavaServer Pages, Java Expression Language and
-Java WebSocket specifications are developed under the
-[Java Community Process](https://jcp.org/en/introduction/overview).
+Pacote portável para instalação do Apache Tomcat 9 com Java 8 e driver MSSQL em ambientes Linux. Permite instalar múltiplas instâncias no mesmo servidor com nomes diferentes, sem risco de sobrescrever instalações existentes.
 
-The Apache Tomcat software is developed in an open and participatory
-environment and released under the
-[Apache License version 2](https://www.apache.org/licenses/). The Apache Tomcat
-project is intended to be a collaboration of the best-of-breed developers from
-around the world. We invite you to participate in this open development
-project. To learn more about getting involved,
-[click here](https://tomcat.apache.org/getinvolved.html) or keep reading.
+## Versões incluídas
 
-Apache Tomcat software powers numerous large-scale, mission-critical web
-applications across a diverse range of industries and organizations. Some of
-these users and their stories are listed on the
-[PoweredBy wiki page](https://cwiki.apache.org/confluence/display/TOMCAT/PoweredBy).
+| Componente | Versão |
+|---|---|
+| Apache Tomcat | 9.0.115 |
+| Java (Oracle JDK) | 1.8.0_202 (Java 8) |
+| Driver MSSQL JDBC | mssql-jdbc-13.2.0.jre8 |
 
-Apache Tomcat, Tomcat, Apache, the Apache feather, and the Apache Tomcat
-project logo are trademarks of the Apache Software Foundation.
+## Estrutura do pacote
 
-### Get It
+```
+tomcat9/
+├── bin/
+├── conf/
+├── lib/
+│   └── mssql-jdbc-13.2.0.jre8.jar
+├── logs/
+├── temp/
+├── webapps/
+├── work/
+├── jdk1.8.0_202/
+└── .install-service
+```
 
-For every major Tomcat version there is one download page containing
-links to the latest binary and source code downloads, but also
-links for browsing the download directories and archives:
-- [Tomcat 11](https://tomcat.apache.org/download-11.cgi)
-- [Tomcat 10](https://tomcat.apache.org/download-10.cgi)
-- [Tomcat 9](https://tomcat.apache.org/download-90.cgi)
+## Pré-requisitos
 
-To facilitate choosing the right major Tomcat version one, we have provided a
-[version overview page](https://tomcat.apache.org/whichversion.html).
+- Linux (RHEL / Oracle Linux / CentOS 7+)
+- Acesso root ou sudo
+- systemd
 
-### Documentation
+## Como usar
 
-The documentation available as of the date of this release is
-included in the docs webapp which ships with tomcat. You can access that webapp
-by starting tomcat and visiting <http://localhost:8080/docs/> in your browser.
-The most up-to-date documentation for each version can be found at:
-- [Tomcat 11](https://tomcat.apache.org/tomcat-11.0-doc/)
-- [Tomcat 10](https://tomcat.apache.org/tomcat-10.1-doc/)
-- [Tomcat 9](https://tomcat.apache.org/tomcat-9.0-doc/)
+### 1. Transferir o pacote para o servidor
 
-### Installation
+```bash
+scp tomcat9.zip usuario@servidor:/home/usuario/
+```
 
-Please see [RUNNING.txt](RUNNING.txt) for more info.
+### 2. Extrair o pacote
 
-### Licensing
+```bash
+unzip tomcat9.zip
+```
 
-Please see [LICENSE](LICENSE) for more info.
+### 3. Executar o instalador
 
-### Support and Mailing List Information
+```bash
+bash tomcat9/install-service.sh
+```
 
-* Free community support is available through the
-[tomcat-users](https://tomcat.apache.org/lists.html#tomcat-users) email list.
+### 4. Informar o nome da instância
 
-* If you want freely available support for running Apache Tomcat, please see the
-resources page [here](https://tomcat.apache.org/findhelp.html).
+O script irá perguntar o nome da instância interativamente:
 
-* If you want to be informed about new code releases, bug fixes,
-security fixes, general news and information about Apache Tomcat, please
-subscribe to the
-[tomcat-announce](https://tomcat.apache.org/lists.html#tomcat-announce) email
-list.
+```
+=============================================
+   Instalação do Apache Tomcat 9 + Java 8
+=============================================
 
-* If you have a concrete bug report for Apache Tomcat, please see the
-instructions for reporting a bug
-[here](https://tomcat.apache.org/bugreport.html).
+  Versões incluídas neste pacote:
+  - Apache Tomcat : 9.0.115
+  - Java (JDK)    : 1.8.0_202 (Java 8)
+  - Driver MSSQL  : mssql-jdbc-13.2.0.jre8
+=============================================
 
-### Contributing
+  Exemplos de nome: tomcat9, tomcat, tomcat-sistema
 
-Please see [CONTRIBUTING](CONTRIBUTING.md) for more info.
+Digite o nome para esta instância do Tomcat: tomcat9
+```
+
+## O que o instalador faz
+
+1. Valida se o nome informado já existe como pasta em `/opt/` ou como serviço no systemd — se sim, **aborta** sem fazer nenhuma alteração
+2. Exibe um resumo e pede confirmação antes de prosseguir
+3. Cria o usuário `tomcat` no sistema, caso não exista
+4. Copia os arquivos para `/opt/<nome-informado>/`
+5. Ajusta as permissões de todos os arquivos e diretórios
+6. Cria o arquivo de serviço em `/etc/systemd/system/<nome-informado>.service`
+7. Habilita e inicia o serviço automaticamente
+
+## Múltiplas instâncias no mesmo servidor
+
+É possível instalar mais de uma instância desde que cada uma use um nome diferente:
+
+```bash
+# Primeira instância
+bash tomcat9/install-service.sh
+# → Nome: tomcat9
+
+# Segunda instância (extrair o zip novamente)
+bash tomcat9/install-service.sh
+# → Nome: tomcat-sistema
+```
+
+Cada instância terá seu próprio diretório em `/opt/` e seu próprio serviço no systemd.
+
+> **Atenção:** instâncias diferentes rodando na mesma porta causarão conflito. Ajuste a porta no arquivo `conf/server.xml` de cada instância antes de iniciar.
+
+## Gerenciando o serviço
+
+```bash
+# Status
+systemctl status tomcat9
+
+# Iniciar
+systemctl start tomcat9
+
+# Parar
+systemctl stop tomcat9
+
+# Reiniciar
+systemctl restart tomcat9
+
+# Logs
+tail -f /opt/tomcat9/logs/catalina.out
+```
+
+## Configurações JVM padrão
+
+| Parâmetro | Valor |
+|---|---|
+| Heap inicial (`-Xms`) | 4096 MB |
+| Heap máximo (`-Xmx`) | 7168 MB |
+| Metaspace inicial | 256 MB |
+| Metaspace máximo | 512 MB |
+| Encoding | ISO-8859-1 |
+| Locale | pt_BR |
+
+Para ajustar, edite o `CATALINA_OPTS` no arquivo de serviço em `/etc/systemd/system/<nome>.service` e execute `systemctl daemon-reload`.
+-e 
+---
+
+## Autor
+
+**Matheus Miguel Corteletti Salles Ribeiro**
